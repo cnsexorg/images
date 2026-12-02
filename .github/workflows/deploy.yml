@@ -31,8 +31,8 @@ jobs:
           else
             AUTH=""
           fi
-          git clone --depth 1 "https://${AUTH}github.com/shan-you-mu/core.git" ../core
-          git clone --depth 1 "https://${AUTH}github.com/shan-you-mu/poignant-love-stories.git" ../poignant-love-stories
+          git clone --depth 1 "https://${AUTH}github.com/cnsexorg/core.git" ../core
+          git clone --depth 1 "https://${AUTH}github.com/cnsexorg/poignant-love-stories.git" ../poignant-love-stories
 
       - name: Setup Node
         uses: actions/setup-node@v4
