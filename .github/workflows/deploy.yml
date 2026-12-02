@@ -1,0 +1,71 @@
+name: Deploy images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-images
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout images
+        uses: actions/checkout@v4
+
+      - name: Checkout sibling repos
+        env:
+          TOKEN: ${{ secrets.SHAN_YOU_MU_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TOKEN:-}" ]; then
+            AUTH="x-access-token:${TOKEN}@"
+          else
+            AUTH=""
+          fi
+          git clone --depth 1 "https://${AUTH}github.com/shan-you-mu/core.git" ../core
+          git clone --depth 1 "https://${AUTH}github.com/shan-you-mu/poignant-love-stories.git" ../poignant-love-stories
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install core dependencies
+        run: npm install --legacy-peer-deps
+        working-directory: ../core
+
+      - name: Install images dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

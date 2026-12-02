@@ -1,0 +1,24 @@
+---
+import { imageAlt, imageTitle, imageUrl, cultureLabel } from '../lib/images';
+import type { ImageMeta } from '@shan-you-mu/core/schema';
+
+interface Props {
+  image: ImageMeta;
+  lang: 'zh' | 'en';
+}
+
+const { image, lang } = Astro.props;
+const href = lang === 'en' ? `/en/image/${image.id}/` : `/image/${image.id}/`;
+const alt = imageAlt(image, lang);
+---
+<a class="image-card" href={href} data-culture={image.culture}>
+  <picture>
+    <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
+    <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
+    <img src={imageUrl(image, '960-webp')} alt={alt} loading="lazy" />
+  </picture>
+  <div class="image-card-body">
+    <strong>{imageTitle(image, lang)}</strong>
+    <span>{cultureLabel(image.culture, lang)} · {image.date || (lang === 'en' ? 'date unknown' : '年代未详')}</span>
+  </div>
+</a>

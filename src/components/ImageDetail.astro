@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { cultureLabel, imageAlt, imageTitle, imageUrl, storyForRef, storyHref } from '../lib/images';
+import type { ImageMeta } from '@shan-you-mu/core/schema';
+
+interface Props {
+  image: ImageMeta;
+  lang: 'zh' | 'en';
+}
+
+const { image, lang } = Astro.props;
+const alt = imageAlt(image, lang);
+const title = imageTitle(image, lang);
+const stories = image.story_refs.map((id) => storyForRef(id)).filter((story) => story !== undefined);
+const description = lang === 'en'
+  ? `${image.title}, ${image.date || 'date unknown'}. ${image.credit}.`
+  : `${title}，${image.date || '年代未详'}。${image.credit}。`;
+---
+<Base title={title} description={description} lang={lang} image={imageUrl(image, 'og')}>
+  <article class="wrap image-detail">
+    <p class="eyebrow">{lang === 'en' ? 'IMAGE RECORD' : '图像记录'} / {cultureLabel(image.culture, lang)}</p>
+    <h1>{title}</h1>
+    <p class="story-dek">{image.date || (lang === 'en' ? 'date unknown' : '年代未详')}{image.creator ? ` · ${image.creator}` : ''}</p>
+
+    <figure>
+      <picture>
+        <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
+        <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
+        <img src={imageUrl(image, '960-webp')} alt={alt} />
+      </picture>
+      <figcaption>
+        {title} <span>{image.credit}</span>
+      </figcaption>
+    </figure>
+
+    <dl class="image-meta">
+      <dt>{lang === 'en' ? 'Culture' : '文化圈'}</dt>
+      <dd>{cultureLabel(image.culture, lang)}</dd>
+      <dt>{lang === 'en' ? 'Date' : '年代'}</dt>
+      <dd>{image.date || (lang === 'en' ? 'unknown' : '未详')}</dd>
+      <dt>{lang === 'en' ? 'Medium' : '材质'}</dt>
+      <dd>{image.medium || (lang === 'en' ? 'unknown' : '未详')}</dd>
+      <dt>{lang === 'en' ? 'License' : '授权'}</dt>
+      <dd>{image.license}</dd>
+      <dt>{lang === 'en' ? 'Source' : '来源'}</dt>
+      <dd><a href={image.source_url} target="_blank" rel="noreferrer">{image.source_url}</a></dd>
+      <dt>{lang === 'en' ? 'Alt text' : '替代文本'}</dt>
+      <dd>{alt}</dd>
+    </dl>
+
+    {stories.length > 0 && (
+      <section class="section" style="padding-bottom: 0;">
+        <h2 style="font-size: 1.2rem;">{lang === 'en' ? 'Used in' : '用于'}</h2>
+        <ul>
+          {stories.map((story) => (
+            <li>
+              <a href={storyHref(story, lang)}>{lang === 'en' ? story.titleEn || story.titleZh : story.titleZh}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="archive-note">
+      {lang === 'en'
+        ? 'This record is part of a working archive. The image is served in AVIF and WebP derivatives; the museum object page is linked above for full cataloguing information.'
+        : '这是图像库中的一条工作记录。页面提供 AVIF 与 WebP 衍生图；完整著录信息请见上方博物馆藏品页。'}
+    </p>
+  </article>
+</Base>

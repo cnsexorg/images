@@ -1,0 +1,11 @@
+---
+import ImageDetail from '../../components/ImageDetail.astro';
+import { readImages } from '../../lib/images';
+
+export function getStaticPaths() {
+  return readImages().map((image) => ({ params: { id: image.id }, props: { image } }));
+}
+
+const { image } = Astro.props;
+---
+<ImageDetail image={image} lang="zh" />

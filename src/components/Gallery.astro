@@ -1,0 +1,52 @@
+---
+import ImageCard from './ImageCard.astro';
+import { cultureLabel, readImages } from '../lib/images';
+
+interface Props {
+  lang: 'zh' | 'en';
+}
+
+const { lang } = Astro.props;
+const images = readImages().sort((a, b) => a.title.localeCompare(b.title));
+const cultures = [...new Set(images.map((image) => image.culture))];
+---
+<section class="wrap archive-hero">
+  <p class="eyebrow">{lang === 'en' ? 'SHAN YOU MU / IMAGE ARCHIVE' : '山有木 / 图像库'}</p>
+  <h1>{lang === 'en' ? 'Images, with their sources intact.' : '每一张图，都带着来源。'}</h1>
+  <p>
+    {lang === 'en'
+      ? `A working archive of ${images.length} images used across the six sites. Every record carries a museum source, a license, alt text, and the stories it belongs to.`
+      : `这里收录六个站点正在使用的 ${images.length} 张图片。每条记录都保留博物馆来源、授权、替代文本，以及它服务的故事。`}
+  </p>
+</section>
+
+<section class="wrap">
+  <div class="filter-bar" role="group" aria-label={lang === 'en' ? 'Filter by culture' : '按文化圈筛选'}>
+    <button type="button" data-filter="all" aria-pressed="true">{lang === 'en' ? 'All' : '全部'}</button>
+    {cultures.map((culture) => (
+      <button type="button" data-filter={culture} aria-pressed="false">{cultureLabel(culture, lang)}</button>
+    ))}
+  </div>
+
+  {images.length > 0 ? (
+    <div class="image-grid">
+      {images.map((image) => <ImageCard image={image} lang={lang} />)}
+    </div>
+  ) : (
+    <p class="archive-empty">{lang === 'en' ? 'No images have been cleared yet.' : '还没有通过授权核验的图片。'}</p>
+  )}
+</section>
+
+<script is:inline>
+  const buttons = document.querySelectorAll('[data-filter]');
+  const cards = document.querySelectorAll('[data-culture]');
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const filter = button.getAttribute('data-filter');
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      cards.forEach((card) => {
+        card.hidden = filter !== 'all' && card.getAttribute('data-culture') !== filter;
+      });
+    });
+  });
+</script>

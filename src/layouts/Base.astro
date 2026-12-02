@@ -1,0 +1,197 @@
+---
+import '@shan-you-mu/core/styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: 'zh' | 'en';
+  image?: string;
+}
+
+const { title, description = '', lang = 'zh', image } = Astro.props;
+const siteName = lang === 'en' ? 'Image Archive' : '图像库';
+const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
+const zhPath = Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+const zhHref = zhPath.startsWith('/404') ? '/404.html' : zhPath;
+const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`;
+const canonical = new URL(Astro.url.pathname, 'https://images.cnsex.org').href;
+const zhUrl = new URL(zhHref, 'https://images.cnsex.org').href;
+const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
+---
+<!doctype html>
+<html lang={lang === 'en' ? 'en' : 'zh-CN'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu, with source and license notes.' : '山有木全站图片档案：来源、授权与图像说明。')} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu.' : '山有木全站图片档案。')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, 'https://images.cnsex.org').href} />}
+    <meta name="theme-color" content="#5b7185" />
+  </head>
+  <body style="--accent: #5b7185;">
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href={lang === 'en' ? '/en/' : '/'}>
+          图像库 <small>Image Archive</small>
+        </a>
+        <nav class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
+          <a href="https://cnsex.org/">{lang === 'en' ? 'Main' : '主站'}</a>
+          <a href="https://love.cnsex.org/">{lang === 'en' ? 'Love' : '爱'}</a>
+          <a href="https://vows.cnsex.org/">{lang === 'en' ? 'Vows' : '誓'}</a>
+          <a href="https://parting.cnsex.org/">{lang === 'en' ? 'Parting' : '离'}</a>
+          <a href="https://memory.cnsex.org/">{lang === 'en' ? 'Memory' : '忆'}</a>
+          <a href={lang === 'en' ? zhHref : enPath} lang={lang === 'en' ? 'zh-CN' : 'en'}>
+            {lang === 'en' ? '中文' : 'EN'}
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div>
+          <div>2026 · {lang === 'en' ? 'Image Archive' : '图像库'}</div>
+          <div>{lang === 'en' ? 'Sources, licenses, and story links' : '来源、授权与故事引用'}</div>
+        </div>
+        <div class="footer-links">
+          <a href="https://cnsex.org/">{lang === 'en' ? 'Main site' : '主站'}</a>
+          <a href="https://cnsex.org/credits/">{lang === 'en' ? 'Credits' : '版权'}</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  .archive-hero {
+    padding: 4.5rem 0 2rem;
+  }
+  .archive-hero h1 {
+    font-size: clamp(2.6rem, 6vw, 4.8rem);
+    line-height: 1;
+    margin: 0 0 1rem;
+    letter-spacing: -0.03em;
+  }
+  .archive-hero p {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 1.05rem;
+    line-height: 1.8;
+  }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 1.4rem 0 2.4rem;
+  }
+  .filter-bar button {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    padding: 0.48rem 0.8rem;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .filter-bar button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.2rem;
+    padding-bottom: 4rem;
+  }
+  .image-card {
+    display: block;
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: var(--paper-soft);
+    overflow: hidden;
+  }
+  .image-card picture,
+  .image-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    transition: transform 500ms ease;
+  }
+  .image-card:hover img {
+    transform: scale(1.025);
+  }
+  .image-card-body {
+    padding: 0.85rem 0.9rem 1rem;
+  }
+  .image-card-body strong {
+    display: block;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .image-card-body span {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .image-detail {
+    padding: 3rem 0 4rem;
+  }
+  .image-detail h1 {
+    max-width: 20ch;
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    line-height: 1.08;
+    margin: 0.4rem 0 1rem;
+  }
+  .image-detail figure {
+    margin: 2rem 0;
+  }
+  .image-detail figure img {
+    display: block;
+    width: 100%;
+    max-height: 78vh;
+    object-fit: contain;
+    background: var(--paper-soft);
+  }
+  .image-meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.45rem 1.2rem;
+    padding: 1.2rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .image-meta dt {
+    color: var(--ink-soft);
+  }
+  .image-meta dd {
+    margin: 0;
+  }
+  .archive-note {
+    max-width: 68ch;
+    margin-top: 2rem;
+    color: var(--ink-soft);
+    line-height: 1.8;
+    font-size: 0.92rem;
+  }
+  .archive-empty {
+    padding: 4rem 0;
+    color: var(--ink-soft);
+  }
+</style>
