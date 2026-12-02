@@ -1,0 +1,10 @@
+{
+  "name": "@shan-you-mu/images",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./data/images.jsonl": "./data/images.jsonl"
+  }
+}
