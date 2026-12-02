@@ -14,7 +14,8 @@ const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
 const zhPath = Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
 const zhHref = zhPath.startsWith('/404') ? '/404.html' : zhPath;
 const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`;
-const canonical = new URL(Astro.url.pathname, 'https://images.cnsex.org').href;
+const canonicalPath = /^\/404\/?$/.test(Astro.url.pathname) ? '/404.html' : Astro.url.pathname;
+const canonical = new URL(canonicalPath, 'https://images.cnsex.org').href;
 const zhUrl = new URL(zhHref, 'https://images.cnsex.org').href;
 const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
 ---

@@ -61,10 +61,45 @@ const description = lang === 'en'
       </section>
     )}
 
+    <div class="image-note">
+      <p>
+        {lang === 'en'
+          ? `This ${cultureLabel(image.culture, lang)} object dates to ${image.date || 'an unknown period'}${image.medium ? `; its medium is ${image.medium}` : ''}.`
+          : `这是一件${cultureLabel(image.culture, lang)}藏品，年代为${image.date || '未详'}${image.medium ? `，材质与工艺为${image.medium}` : ''}。`}
+      </p>
+      {stories.length > 0 && (
+        <p>
+          {lang === 'en'
+            ? `It appears in the image sequence for “${stories[0]?.titleEn || stories[0]?.titleZh}”, where the visual material is read alongside the narrative rather than treated as a record of the events.`
+            : `它出现在《${stories[0]?.titleZh}》的图像序列里，与正文并读；图像提供的是同一文化传统中的视觉材料，而不是情节发生时的现场记录。`}
+        </p>
+      )}
+      <p>
+        {lang === 'en'
+          ? 'The title, date, and medium follow the museum record. Details visible in the image are described only when the cataloguing supports them; the object is not presented as an illustration of the story.'
+          : '题名、年代与材质依照博物馆著录。画面中的细节只在著录支持时才会被描述；这件藏品不被当作故事情节的插图。'}
+      </p>
+    </div>
+
     <p class="archive-note">
       {lang === 'en'
-        ? 'This record is part of a working archive. The image is served in AVIF and WebP derivatives; the museum object page is linked above for full cataloguing information.'
-        : '这是图像库中的一条工作记录。页面提供 AVIF 与 WebP 衍生图；完整著录信息请见上方博物馆藏品页。'}
+        ? 'The image is served in AVIF and WebP derivatives; the museum object page is linked above for full cataloguing information.'
+        : '页面提供 AVIF 与 WebP 衍生图；完整著录信息请见上方博物馆藏品页。'}
     </p>
   </article>
 </Base>
+
+<style>
+  .image-note {
+    max-width: 68ch;
+    margin: 2rem 0 1rem;
+    line-height: 1.85;
+    color: var(--ink);
+  }
+  .image-note p {
+    margin: 0 0 0.95rem;
+  }
+  .image-note p:last-child {
+    margin-bottom: 0;
+  }
+</style>
