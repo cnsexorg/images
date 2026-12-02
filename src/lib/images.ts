@@ -67,9 +67,19 @@ export type StoryRef = {
 
 let storyCache: StoryRef[] | undefined;
 
+function contentRoot(): string {
+  try {
+    return path.dirname(requireFromImages.resolve('@shan-you-mu/content/package.json'));
+  } catch {
+    const fallback = path.resolve(process.cwd(), '..', 'poignant-love-stories');
+    if (fs.existsSync(path.join(fallback, 'package.json'))) return fallback;
+    throw new Error(`无法定位 @shan-you-mu/content：既不在 node_modules，也不在 ${fallback}`);
+  }
+}
+
 export function readStories(): StoryRef[] {
   if (storyCache) return storyCache;
-  const root = path.join(path.dirname(requireFromImages.resolve('@shan-you-mu/content/package.json')), 'stories');
+  const root = path.join(contentRoot(), 'stories');
   if (!fs.existsSync(root)) {
     storyCache = [];
     return storyCache;
