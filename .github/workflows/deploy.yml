@@ -35,7 +35,7 @@ jobs:
           git clone --depth 1 "https://${AUTH}github.com/cnsexorg/poignant-love-stories.git" ../poignant-love-stories
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
