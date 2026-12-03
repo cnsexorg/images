@@ -71,12 +71,22 @@ const description = lang === 'en'
     </dialog>
 
     <dl class="image-meta">
+      <dt>{lang === 'en' ? 'Creator' : '作者'}</dt>
+      <dd>{image.creator || (lang === 'en' ? 'unknown' : '未详')}{image.creator_status === 'unidentified' ? (lang === 'en' ? ' (museum record: unidentified)' : '（馆藏著录：作者未详）') : ''}</dd>
       <dt>{lang === 'en' ? 'Culture' : '文化圈'}</dt>
       <dd>{cultureLabel(image.culture, lang)}</dd>
       <dt>{lang === 'en' ? 'Date' : '年代'}</dt>
       <dd>{image.date || (lang === 'en' ? 'unknown' : '未详')}</dd>
       <dt>{lang === 'en' ? 'Medium' : '材质'}</dt>
       <dd>{image.medium || (lang === 'en' ? 'unknown' : '未详')}</dd>
+      {image.museum && (
+        <>
+          <dt>{lang === 'en' ? 'Collection' : '馆藏'}</dt>
+          <dd>{image.museum}{image.accession_number ? ` · ${image.accession_number}` : ''}</dd>
+        </>
+      )}
+      <dt>{lang === 'en' ? 'Credit' : '来源说明'}</dt>
+      <dd>{image.credit}</dd>
       <dt>{lang === 'en' ? 'License' : '授权'}</dt>
       <dd>{image.license}</dd>
       <dt>{lang === 'en' ? 'Source' : '来源'}</dt>
