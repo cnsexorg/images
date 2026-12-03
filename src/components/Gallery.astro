@@ -1,6 +1,6 @@
 ---
 import ImageCard from './ImageCard.astro';
-import { cultureLabel, imageAlt, imageTitle, imageUrl, readImages } from '../lib/images';
+import { cultureLabel, readImages } from '../lib/images';
 
 interface Props {
   lang: 'zh' | 'en';
@@ -12,24 +12,6 @@ const cultures = [...new Set(images.map((image) => image.culture))];
 const licenses = [...new Set(images.map((image) => image.license))].sort();
 const pageSize = 48;
 const initial = images.slice(0, pageSize);
-const payload = images.map((image) => ({
-  id: image.id,
-  title: imageTitle(image, lang),
-  culture: image.culture,
-  cultureLabel: cultureLabel(image.culture, lang),
-  date: image.date || (lang === 'en' ? 'date unknown' : '年代未详'),
-  alt: imageAlt(image, lang),
-  href: lang === 'en' ? `/en/image/${image.id}/` : `/image/${image.id}/`,
-  license: image.license,
-  credit: image.credit,
-  width: image.width || 960,
-  height: image.height || 720,
-  webp480: imageUrl(image, '480-webp'),
-  webp960: imageUrl(image, '960-webp'),
-  avif480: imageUrl(image, '480-avif'),
-  avif960: imageUrl(image, '960-avif'),
-}));
-const json = JSON.stringify(payload).replace(/</g, '\\u003c');
 ---
 
 <section class="wrap archive-hero">
@@ -71,7 +53,7 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
         {initial.map((image) => <ImageCard image={image} lang={lang} />)}
       </div>
       <div class="archive-more">
-        <button type="button" class="button-quiet" id="archive-load-more">
+        <button type="button" class="button-quiet" id="archive-load-more" hidden={images.length <= pageSize}>
           {lang === 'en' ? 'Load more' : '再看一些'}
         </button>
       </div>
@@ -81,7 +63,6 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   )}
 </section>
 
-<script type="application/json" id="archive-data" set:html={json}></script>
 <script>
   type ArchiveImage = {
     id: string;
@@ -100,8 +81,6 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
     avif480: string;
     avif960: string;
   };
-  const dataNode = document.getElementById('archive-data');
-  const all: ArchiveImage[] = dataNode ? JSON.parse(dataNode.textContent || '[]') : [];
   const grid = document.getElementById('image-grid');
   const queryInput = document.getElementById('archive-query') as HTMLInputElement | null;
   const licenseSelect = document.getElementById('archive-license') as HTMLSelectElement | null;
@@ -111,7 +90,21 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
   const pageSize = 48;
   let culture = 'all';
-  let page = 1;
+  let all: ArchiveImage[] = [];
+  let dataPromise: Promise<ArchiveImage[]> | null = null;
+
+  function ensureData(): Promise<ArchiveImage[]> {
+    if (dataPromise) return dataPromise;
+    const url = uiLang === 'en' ? '/en/archive-index.json' : '/archive-index.json';
+    dataPromise = fetch(url)
+      .then((response) => response.ok ? response.json() : [])
+      .then((data) => {
+        all = Array.isArray(data) ? data : [];
+        return all;
+      })
+      .catch(() => []);
+    return dataPromise;
+  }
 
   function matches(image: ArchiveImage): boolean {
     const query = (queryInput?.value || '').trim().toLowerCase();
@@ -154,11 +147,11 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
     return link;
   }
 
-  function render(reset = true) {
+  async function render(reset = true) {
     if (!grid) return;
-    const filtered = all.filter(matches);
+    const data = await ensureData();
+    const filtered = data.filter(matches);
     if (reset) {
-      page = 1;
       grid.replaceChildren();
     }
     const start = reset ? 0 : grid.children.length;
@@ -176,14 +169,13 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
     button.addEventListener('click', () => {
       culture = button.dataset.filter || 'all';
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      render();
+      void render();
     });
   }
-  queryInput?.addEventListener('input', () => render());
-  licenseSelect?.addEventListener('change', () => render());
-  loadMore?.addEventListener('click', () => {
-    page += 1;
-    render(false);
-  });
-  render();
+  queryInput?.addEventListener('input', () => { void render(); });
+  licenseSelect?.addEventListener('change', () => { void render(); });
+  loadMore?.addEventListener('click', () => { void render(false); });
+
+  // The first 48 cards are server-rendered; fetch the index in the background
+  // only when the reader filters or asks for more.
 </script>

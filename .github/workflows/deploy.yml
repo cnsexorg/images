@@ -15,7 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    uses: cnsexorg/core/.github/workflows/quality.yml@main
+    secrets: inherit
+
   build:
+    needs: quality
     runs-on: ubuntu-latest
     steps:
       - name: Checkout images
@@ -48,6 +53,27 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install audit browser
+        run: npx playwright install --with-deps chromium
+        working-directory: ../core
+
+      - name: Resolve Chromium
+        working-directory: ../core
+        run: |
+          CHROME_PATH=$(node --input-type=module -e "import { chromium } from 'playwright'; process.stdout.write(chromium.executablePath())")
+          echo "CHROME_PATH=${CHROME_PATH}" >> "$GITHUB_ENV"
+
+      - name: Audit (Lighthouse / axe / visual / linkcheck)
+        run: node ../core/audit/run.mjs --dist=dist --site=images
+
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-images
+          path: audit-artifacts/
+          if-no-files-found: ignore
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

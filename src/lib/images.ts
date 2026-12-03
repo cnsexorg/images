@@ -61,6 +61,29 @@ export function cultureLabel(culture: string, lang: 'zh' | 'en'): string {
   return cultureLabels[culture]?.[lang] ?? culture;
 }
 
+export function archivePayload(lang: 'zh' | 'en') {
+  return readImages()
+    .slice()
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map((image) => ({
+      id: image.id,
+      title: imageTitle(image, lang),
+      culture: image.culture,
+      cultureLabel: cultureLabel(image.culture, lang),
+      date: image.date || (lang === 'en' ? 'date unknown' : '年代未详'),
+      alt: imageAlt(image, lang),
+      href: lang === 'en' ? `/en/image/${image.id}/` : `/image/${image.id}/`,
+      license: image.license,
+      credit: image.credit,
+      width: image.width || 960,
+      height: image.height || 720,
+      webp480: imageUrl(image, '480-webp'),
+      webp960: imageUrl(image, '960-webp'),
+      avif480: imageUrl(image, '480-avif'),
+      avif960: imageUrl(image, '960-avif'),
+    }));
+}
+
 export type StoryRef = {
   id: string;
   slug: string;
