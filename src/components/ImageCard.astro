@@ -10,11 +10,13 @@ interface Props {
 const { image, lang } = Astro.props;
 const href = lang === 'en' ? `/en/image/${image.id}/` : `/image/${image.id}/`;
 const alt = imageAlt(image, lang);
+const width480 = Math.min(480, image.width || 480);
+const width960 = Math.min(960, image.width || 960);
 ---
 <a class="image-card" href={href} data-culture={image.culture}>
   <picture>
-    <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
-    <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
+    <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} ${width480}w, ${imageUrl(image, '960-avif')} ${width960}w`} sizes="(max-width: 640px) 92vw, 280px" />
+    <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} ${width480}w, ${imageUrl(image, '960-webp')} ${width960}w`} sizes="(max-width: 640px) 92vw, 280px" />
     <img src={imageUrl(image, '960-webp')} alt={alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
   </picture>
   <div class="image-card-body">

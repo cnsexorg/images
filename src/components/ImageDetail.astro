@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { imageCandidates } from '@shan-you-mu/core';
 import { cultureLabel, imageAlt, imageTitle, imageUrl, storyForRef, storyHref } from '../lib/images';
 import type { ImageMeta } from '@shan-you-mu/core/schema';
 
@@ -11,6 +12,13 @@ interface Props {
 const { image, lang } = Astro.props;
 const alt = imageAlt(image, lang);
 const title = imageTitle(image, lang);
+const avif = imageCandidates(image, 'avif');
+const webp = imageCandidates(image, 'webp');
+const toUrl = (file: string) => `https://images.cnsex.org/${file}`;
+const avifSrcset = avif.map((item) => `${toUrl(item.file)} ${item.width}w`).join(', ');
+const webpSrcset = webp.map((item) => `${toUrl(item.file)} ${item.width}w`).join(', ');
+const largest = webp.at(-1)?.file || avif.at(-1)?.file || '';
+const lightboxSrc = largest ? toUrl(largest) : '';
 const stories = image.story_refs.map((id) => storyForRef(id)).filter((story) => story !== undefined);
 const description = lang === 'en'
   ? `${image.title}, ${image.date || 'date unknown'}. ${image.credit}.`
@@ -20,14 +28,17 @@ const description = lang === 'en'
   <article class="wrap image-detail">
     <p class="eyebrow">{lang === 'en' ? 'IMAGE RECORD' : '图像记录'} / {cultureLabel(image.culture, lang)}</p>
     <h1>{title}</h1>
-    <p class="story-dek">{image.date || (lang === 'en' ? 'date unknown' : '年代未详')}{image.creator ? ` · ${image.creator}` : ''}</p>
+    {lang === 'zh' && image.title_zh && image.title_zh !== image.title && (
+      <p class="original-title">馆藏原题：{image.title}</p>
+    )}
+    <p class="story-dek">{image.date || (lang === 'en' ? 'date unknown' : '年代未详')} · {image.creator || (lang === 'en' ? 'creator unknown' : '作者未详')}</p>
 
     <figure>
       <picture>
-        <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
-        <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
+        <source type="image/avif" srcset={avifSrcset} sizes="(max-width: 900px) 92vw, 900px" />
+        <source type="image/webp" srcset={webpSrcset} sizes="(max-width: 900px) 92vw, 900px" />
         <img
-          src={imageUrl(image, '960-webp')}
+          src={lightboxSrc}
           alt={alt}
           width={image.width}
           height={image.height}
@@ -42,7 +53,7 @@ const description = lang === 'en'
       <button
         class="lightbox-trigger"
         type="button"
-        data-lightbox-src={imageUrl(image, '960-webp')}
+        data-lightbox-src={lightboxSrc}
         data-lightbox-alt={alt}
         data-lightbox-caption={`${title} · ${image.credit}`}
         aria-label={lang === 'en' ? 'View image larger' : '放大查看图像'}
@@ -98,6 +109,13 @@ const description = lang === 'en'
           {lang === 'en'
             ? `It appears in the image sequence for “${stories[0]?.titleEn || stories[0]?.titleZh}”, where the visual material is read alongside the narrative rather than treated as a record of the events.`
             : `它出现在《${stories[0]?.titleZh}》的图像序列里，与正文并读；图像提供的是同一文化传统中的视觉材料，而不是情节发生时的现场记录。`}
+        </p>
+      )}
+      {stories.length === 0 && image.archive_only && (
+        <p>
+          {lang === 'en'
+            ? 'This is an archive image: it is held for future editorial use and is not yet attached to a story sequence.'
+            : '这是一张档案图像：留作后续编辑使用，暂未挂入故事图像序列。'}
         </p>
       )}
       <p>
@@ -186,6 +204,14 @@ const description = lang === 'en'
     font-size: 1.2rem;
     cursor: pointer;
     z-index: 1;
+  }
+  .original-title {
+    margin: -0.5rem 0 0.9rem;
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
   }
   .image-note {
     max-width: 68ch;

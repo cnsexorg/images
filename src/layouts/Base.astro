@@ -1,5 +1,5 @@
 ---
-import '@shan-you-mu/core/styles/global.css';
+import CoreBase from '@shan-you-mu/core/layouts/Base.astro';
 
 interface Props {
   title: string;
@@ -9,119 +9,11 @@ interface Props {
 }
 
 const { title, description = '', lang = 'zh', image } = Astro.props;
-const siteName = lang === 'en' ? 'Image Archive' : '图像库';
-const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
-const zhPath = Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
-const zhHref = zhPath.startsWith('/404') ? '/404.html' : zhPath;
-const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`;
-const canonicalPath = /^\/404\/?$/.test(Astro.url.pathname) ? '/404.html' : Astro.url.pathname;
-const canonical = new URL(canonicalPath, 'https://images.cnsex.org').href;
-const zhUrl = new URL(zhHref, 'https://images.cnsex.org').href;
-const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
+const noindex = /\/404(?:\.html)?\/?$/.test(Astro.url.pathname);
 ---
-<!doctype html>
-<html lang={lang === 'en' ? 'en' : 'zh-CN'}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{pageTitle}</title>
-    <meta name="description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu, with source and license notes.' : '山有木全站图片档案：来源、授权与图像说明。')} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="x-default" href={zhUrl} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <meta property="og:site_name" content={siteName} />
-    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={pageTitle} />
-    <meta name="twitter:description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu.' : '山有木全站图片档案。')} />
-    {image && <meta name="twitter:image" content={new URL(image, 'https://images.cnsex.org').href} />}
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu.' : '山有木全站图片档案。')} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
-    {image && <meta property="og:image" content={new URL(image, 'https://images.cnsex.org').href} />}
-    <meta name="theme-color" content="#5b7185" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#8fa8bd" media="(prefers-color-scheme: dark)" />
-    <script is:inline>
-      (() => {
-        try {
-          const saved = localStorage.getItem('sym-theme');
-          const requested = new URLSearchParams(location.search).get('theme');
-          if (requested === 'dark' || requested === 'light') document.documentElement.dataset.theme = requested;
-          else if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
-        } catch {}
-      })();
-    </script>
-  </head>
-  <body style="--accent-light: #5b7185; --accent-dark: #8fa8bd;">
-    <a class="skip-link" href="#main">{lang === 'en' ? 'Skip to content' : '跳到正文'}</a>
-    <header class="site-header">
-      <div class="wrap header-inner">
-        <a class="brand" href={lang === 'en' ? '/en/' : '/'}>
-          图像库 <small>Image Archive</small>
-        </a>
-        <div class="header-actions">
-          <button type="button" class="theme-toggle" data-theme-toggle aria-label={lang === 'en' ? 'Toggle light and dark mode' : '切换明暗模式'}>
-            <span aria-hidden="true">◐</span>
-          </button>
-          <button type="button" class="nav-toggle" data-nav-toggle aria-controls="site-nav" aria-expanded="false">
-            {lang === 'en' ? 'Menu' : '菜单'}
-          </button>
-        </div>
-        <nav id="site-nav" class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
-          <a href="https://cnsex.org/">{lang === 'en' ? 'Main' : '主站'}</a>
-          <a href="https://love.cnsex.org/">{lang === 'en' ? 'Love' : '爱'}</a>
-          <a href="https://vows.cnsex.org/">{lang === 'en' ? 'Vows' : '誓'}</a>
-          <a href="https://parting.cnsex.org/">{lang === 'en' ? 'Parting' : '离'}</a>
-          <a href="https://memory.cnsex.org/">{lang === 'en' ? 'Memory' : '忆'}</a>
-          <a href={lang === 'en' ? zhHref : enPath} lang={lang === 'en' ? 'zh-CN' : 'en'}>
-            {lang === 'en' ? '中文' : 'EN'}
-          </a>
-        </nav>
-      </div>
-    </header>
-    <main id="main" tabindex="-1">
-      <slot />
-    </main>
-    <footer class="site-footer">
-      <div class="wrap footer-inner">
-        <div>
-          <div>2026 · {lang === 'en' ? 'Image Archive' : '图像库'}</div>
-          <div>{lang === 'en' ? 'Sources, licenses, and story links' : '来源、授权与故事引用'}</div>
-        </div>
-        <div class="footer-links">
-          <a href="https://cnsex.org/">{lang === 'en' ? 'Main site' : '主站'}</a>
-          <a href="https://cnsex.org/credits/">{lang === 'en' ? 'Credits' : '版权'}</a>
-        </div>
-      </div>
-    </footer>
-    <script>
-      const navToggle = document.querySelector<HTMLElement>('[data-nav-toggle]');
-      const nav = document.getElementById('site-nav');
-      navToggle?.addEventListener('click', () => {
-        const open = nav?.classList.toggle('is-open') ?? false;
-        navToggle.setAttribute('aria-expanded', String(open));
-        document.body.classList.toggle('nav-open', open);
-      });
-      const themeToggle = document.querySelector<HTMLElement>('[data-theme-toggle]');
-      const media = window.matchMedia('(prefers-color-scheme: dark)');
-      const currentTheme = () => {
-        const saved = document.documentElement.dataset.theme;
-        if (saved === 'dark' || saved === 'light') return saved;
-        return media.matches ? 'dark' : 'light';
-      };
-      themeToggle?.addEventListener('click', () => {
-        const next = currentTheme() === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('sym-theme', next); } catch {}
-      });
-    </script>
-  </body>
-</html>
+<CoreBase title={title} description={description} lang={lang} image={image} noindex={noindex}>
+  <slot />
+</CoreBase>
 
 <style is:global>
   .archive-hero {
@@ -195,9 +87,9 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
     cursor: pointer;
   }
   .filter-bar button[aria-pressed="true"] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
   }
   .image-grid {
     display: grid;
@@ -259,7 +151,7 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
   }
   .image-meta {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 0.45rem 1.2rem;
     padding: 1.2rem 0;
     border-top: 1px solid var(--line);
@@ -272,6 +164,8 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
   }
   .image-meta dd {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .archive-note {
     max-width: 68ch;

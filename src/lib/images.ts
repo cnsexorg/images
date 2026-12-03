@@ -50,11 +50,15 @@ export function imageUrl(image: ImageMeta, key = '960-webp'): string {
 }
 
 export function imageAlt(image: ImageMeta, lang: 'zh' | 'en'): string {
-  return lang === 'en' ? image.alt_en : image.alt_zh;
+  const alt = lang === 'en' ? image.alt_en : image.alt_zh;
+  if (lang === 'zh' && image.title_zh && image.title) {
+    return alt.replace(image.title, image.title_zh);
+  }
+  return alt;
 }
 
 export function imageTitle(image: ImageMeta, lang: 'zh' | 'en'): string {
-  return lang === 'zh' && image.title_zh ? image.title_zh : image.title;
+  return lang === 'zh' ? image.title_zh || '图像档案' : image.title;
 }
 
 export function cultureLabel(culture: string, lang: 'zh' | 'en'): string {
@@ -81,6 +85,8 @@ export function archivePayload(lang: 'zh' | 'en') {
       webp960: imageUrl(image, '960-webp'),
       avif480: imageUrl(image, '480-avif'),
       avif960: imageUrl(image, '960-avif'),
+      width480: Math.min(480, image.width || 480),
+      width960: Math.min(960, image.width || 960),
     }));
 }
 
