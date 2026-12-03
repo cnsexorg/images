@@ -65,6 +65,8 @@ jobs:
           echo "CHROME_PATH=${CHROME_PATH}" >> "$GITHUB_ENV"
 
       - name: Audit (Lighthouse / axe / visual / linkcheck)
+        env:
+          AUDIT_OUT_DIR: audit-artifacts
         run: node ../core/audit/run.mjs --dist=dist --site=images
 
       - name: Upload audit reports
