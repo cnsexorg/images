@@ -1,0 +1,22 @@
+{
+  "name": "图像库 · 山有木",
+  "short_name": "图像库",
+  "description": "山有木的图像库：来自公共馆藏的爱情故事视觉材料。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#5b7185",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

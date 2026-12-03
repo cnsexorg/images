@@ -14,6 +14,10 @@ export const cultureLabels: Record<string, { zh: string; en: string }> = {
   'east-asia': { zh: '东亚', en: 'East Asia' },
   africa: { zh: '非洲', en: 'Africa' },
   americas: { zh: '美洲', en: 'Americas' },
+  'southeast-asia': { zh: '东南亚', en: 'Southeast Asia' },
+  'caucasus-central-asia': { zh: '高加索与中亚', en: 'Caucasus & Central Asia' },
+  'pacific': { zh: '太平洋', en: 'Pacific' },
+  'caribbean': { zh: '加勒比', en: 'Caribbean' },
 };
 
 let cache: ImageMeta[] | undefined;

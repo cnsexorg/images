@@ -30,20 +30,49 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
     <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
     <link rel="alternate" hreflang="en" href={enUrl} />
     <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu.' : '山有木全站图片档案。')} />
+    {image && <meta name="twitter:image" content={new URL(image, 'https://images.cnsex.org').href} />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description || (lang === 'en' ? 'A working archive of images used across Shan You Mu.' : '山有木全站图片档案。')} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     {image && <meta property="og:image" content={new URL(image, 'https://images.cnsex.org').href} />}
-    <meta name="theme-color" content="#5b7185" />
+    <meta name="theme-color" content="#5b7185" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#8fa8bd" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('sym-theme');
+          const requested = new URLSearchParams(location.search).get('theme');
+          if (requested === 'dark' || requested === 'light') document.documentElement.dataset.theme = requested;
+          else if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+        } catch {}
+      })();
+    </script>
   </head>
-  <body style="--accent: #5b7185;">
+  <body style="--accent-light: #5b7185; --accent-dark: #8fa8bd;">
+    <a class="skip-link" href="#main">{lang === 'en' ? 'Skip to content' : '跳到正文'}</a>
     <header class="site-header">
       <div class="wrap header-inner">
         <a class="brand" href={lang === 'en' ? '/en/' : '/'}>
           图像库 <small>Image Archive</small>
         </a>
-        <nav class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
+        <div class="header-actions">
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label={lang === 'en' ? 'Toggle light and dark mode' : '切换明暗模式'}>
+            <span aria-hidden="true">◐</span>
+          </button>
+          <button type="button" class="nav-toggle" data-nav-toggle aria-controls="site-nav" aria-expanded="false">
+            {lang === 'en' ? 'Menu' : '菜单'}
+          </button>
+        </div>
+        <nav id="site-nav" class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
           <a href="https://cnsex.org/">{lang === 'en' ? 'Main' : '主站'}</a>
           <a href="https://love.cnsex.org/">{lang === 'en' ? 'Love' : '爱'}</a>
           <a href="https://vows.cnsex.org/">{lang === 'en' ? 'Vows' : '誓'}</a>
@@ -55,7 +84,7 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
         </nav>
       </div>
     </header>
-    <main>
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
@@ -70,6 +99,27 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
         </div>
       </div>
     </footer>
+    <script>
+      const navToggle = document.querySelector<HTMLElement>('[data-nav-toggle]');
+      const nav = document.getElementById('site-nav');
+      navToggle?.addEventListener('click', () => {
+        const open = nav?.classList.toggle('is-open') ?? false;
+        navToggle.setAttribute('aria-expanded', String(open));
+        document.body.classList.toggle('nav-open', open);
+      });
+      const themeToggle = document.querySelector<HTMLElement>('[data-theme-toggle]');
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const currentTheme = () => {
+        const saved = document.documentElement.dataset.theme;
+        if (saved === 'dark' || saved === 'light') return saved;
+        return media.matches ? 'dark' : 'light';
+      };
+      themeToggle?.addEventListener('click', () => {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('sym-theme', next); } catch {}
+      });
+    </script>
   </body>
 </html>
 
@@ -94,6 +144,45 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
     flex-wrap: wrap;
     gap: 0.55rem;
     margin: 1.4rem 0 2.4rem;
+  }
+  .archive-controls {
+    display: grid;
+    grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) auto;
+    gap: 0.8rem;
+    align-items: end;
+    border-top: 1px solid var(--line);
+    padding-top: 1rem;
+  }
+  .archive-search,
+  .archive-select {
+    display: grid;
+    gap: 0.3rem;
+    color: var(--ink-soft);
+    font-family: var(--sans);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+  }
+  .archive-search input,
+  .archive-select select {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    padding: 0.65rem 0.7rem;
+  }
+  .archive-count {
+    margin: 0 0 0.65rem;
+    color: var(--ink-soft);
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .archive-more {
+    display: flex;
+    justify-content: center;
+    padding: 0 0 4rem;
   }
   .filter-bar button {
     border: 1px solid var(--line);
@@ -194,5 +283,23 @@ const enUrl = new URL(enPath, 'https://images.cnsex.org').href;
   .archive-empty {
     padding: 4rem 0;
     color: var(--ink-soft);
+  }
+  @media (max-width: 700px) {
+    .archive-controls {
+      grid-template-columns: 1fr;
+    }
+    .archive-count {
+      margin-bottom: 0;
+    }
+    .image-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+    .image-card-body {
+      padding: 0.65rem;
+    }
+    .image-card-body strong {
+      font-size: 0.9rem;
+    }
   }
 </style>

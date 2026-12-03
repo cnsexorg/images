@@ -15,7 +15,7 @@ const alt = imageAlt(image, lang);
   <picture>
     <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
     <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 640px) 92vw, 280px" />
-    <img src={imageUrl(image, '960-webp')} alt={alt} loading="lazy" />
+    <img src={imageUrl(image, '960-webp')} alt={alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
   </picture>
   <div class="image-card-body">
     <strong>{imageTitle(image, lang)}</strong>

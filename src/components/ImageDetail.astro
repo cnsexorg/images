@@ -26,12 +26,38 @@ const description = lang === 'en'
       <picture>
         <source type="image/avif" srcset={`${imageUrl(image, '480-avif')} 480w, ${imageUrl(image, '960-avif')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
         <source type="image/webp" srcset={`${imageUrl(image, '480-webp')} 480w, ${imageUrl(image, '960-webp')} 960w`} sizes="(max-width: 900px) 92vw, 900px" />
-        <img src={imageUrl(image, '960-webp')} alt={alt} />
+        <img
+          src={imageUrl(image, '960-webp')}
+          alt={alt}
+          width={image.width}
+          height={image.height}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
       </picture>
       <figcaption>
         {title} <span>{image.credit}</span>
       </figcaption>
+      <button
+        class="lightbox-trigger"
+        type="button"
+        data-lightbox-src={imageUrl(image, '960-webp')}
+        data-lightbox-alt={alt}
+        data-lightbox-caption={`${title} · ${image.credit}`}
+        aria-label={lang === 'en' ? 'View image larger' : '放大查看图像'}
+      >
+        {lang === 'en' ? 'View larger' : '放大查看'}
+      </button>
     </figure>
+
+    <dialog class="lightbox" id="image-lightbox">
+      <form method="dialog">
+        <button type="submit" class="lightbox-close" aria-label={lang === 'en' ? 'Close' : '关闭'}>×</button>
+      </form>
+      <img id="lightbox-image" alt="" />
+      <p id="lightbox-caption"></p>
+    </dialog>
 
     <dl class="image-meta">
       <dt>{lang === 'en' ? 'Culture' : '文化圈'}</dt>
@@ -87,9 +113,80 @@ const description = lang === 'en'
         : '页面提供 AVIF 与 WebP 衍生图；完整著录信息请见上方博物馆藏品页。'}
     </p>
   </article>
+
+  <script>
+    const trigger = document.querySelector<HTMLButtonElement>('.lightbox-trigger');
+    const dialog = document.getElementById('image-lightbox') as HTMLDialogElement | null;
+    const img = document.getElementById('lightbox-image') as HTMLImageElement | null;
+    const caption = document.getElementById('lightbox-caption');
+    trigger?.addEventListener('click', () => {
+      if (!dialog || !img) return;
+      img.src = trigger.dataset.lightboxSrc || '';
+      img.alt = trigger.dataset.lightboxAlt || '';
+      if (caption) caption.textContent = trigger.dataset.lightboxCaption || '';
+      dialog.showModal();
+    });
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  </script>
 </Base>
 
 <style>
+  .lightbox-trigger {
+    position: absolute;
+    right: 0.8rem;
+    bottom: 0.8rem;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    border-radius: 999px;
+    background: rgb(20 18 16 / 0.62);
+    color: #fff;
+    padding: 0.4rem 0.75rem;
+    font-family: var(--sans);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    cursor: zoom-in;
+  }
+  figure {
+    position: relative;
+  }
+  .lightbox {
+    width: min(96vw, 1200px);
+    max-height: 94vh;
+    border: 0;
+    padding: 0.8rem;
+    background: #12100e;
+    color: #f4efe6;
+  }
+  .lightbox::backdrop {
+    background: rgb(8 7 6 / 0.86);
+  }
+  .lightbox img {
+    display: block;
+    width: 100%;
+    max-height: 82vh;
+    object-fit: contain;
+  }
+  .lightbox p {
+    margin: 0.6rem 0 0;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    color: #c9c1b5;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.12);
+    color: #f4efe6;
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 1;
+  }
   .image-note {
     max-width: 68ch;
     margin: 2rem 0 1rem;

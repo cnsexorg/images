@@ -1,6 +1,6 @@
 ---
 import ImageCard from './ImageCard.astro';
-import { cultureLabel, readImages } from '../lib/images';
+import { cultureLabel, imageAlt, imageTitle, imageUrl, readImages } from '../lib/images';
 
 interface Props {
   lang: 'zh' | 'en';
@@ -9,7 +9,29 @@ interface Props {
 const { lang } = Astro.props;
 const images = readImages().sort((a, b) => a.title.localeCompare(b.title));
 const cultures = [...new Set(images.map((image) => image.culture))];
+const licenses = [...new Set(images.map((image) => image.license))].sort();
+const pageSize = 48;
+const initial = images.slice(0, pageSize);
+const payload = images.map((image) => ({
+  id: image.id,
+  title: imageTitle(image, lang),
+  culture: image.culture,
+  cultureLabel: cultureLabel(image.culture, lang),
+  date: image.date || (lang === 'en' ? 'date unknown' : '年代未详'),
+  alt: imageAlt(image, lang),
+  href: lang === 'en' ? `/en/image/${image.id}/` : `/image/${image.id}/`,
+  license: image.license,
+  credit: image.credit,
+  width: image.width || 960,
+  height: image.height || 720,
+  webp480: imageUrl(image, '480-webp'),
+  webp960: imageUrl(image, '960-webp'),
+  avif480: imageUrl(image, '480-avif'),
+  avif960: imageUrl(image, '960-avif'),
+}));
+const json = JSON.stringify(payload).replace(/</g, '\\u003c');
 ---
+
 <section class="wrap archive-hero">
   <p class="eyebrow">{lang === 'en' ? 'SHAN YOU MU / IMAGE ARCHIVE' : '山有木 / 图像库'}</p>
   <h1>{lang === 'en' ? 'Images, with their sources intact.' : '每一张图，都带着来源。'}</h1>
@@ -21,6 +43,21 @@ const cultures = [...new Set(images.map((image) => image.culture))];
 </section>
 
 <section class="wrap">
+  <div class="archive-controls">
+    <label class="archive-search">
+      <span>{lang === 'en' ? 'Search' : '搜索'}</span>
+      <input id="archive-query" type="search" placeholder={lang === 'en' ? 'Title, creator, credit…' : '标题、作者、收藏机构……'} />
+    </label>
+    <label class="archive-select">
+      <span>{lang === 'en' ? 'License' : '授权'}</span>
+      <select id="archive-license">
+        <option value="">{lang === 'en' ? 'All licenses' : '全部授权'}</option>
+        {licenses.map((license) => <option value={license}>{license}</option>)}
+      </select>
+    </label>
+    <p id="archive-count" class="archive-count" aria-live="polite">{images.length} {lang === 'en' ? 'images' : '张图片'}</p>
+  </div>
+
   <div class="filter-bar" role="group" aria-label={lang === 'en' ? 'Filter by culture' : '按文化圈筛选'}>
     <button type="button" data-filter="all" aria-pressed="true">{lang === 'en' ? 'All' : '全部'}</button>
     {cultures.map((culture) => (
@@ -29,24 +66,124 @@ const cultures = [...new Set(images.map((image) => image.culture))];
   </div>
 
   {images.length > 0 ? (
-    <div class="image-grid">
-      {images.map((image) => <ImageCard image={image} lang={lang} />)}
-    </div>
+    <>
+      <div class="image-grid" id="image-grid">
+        {initial.map((image) => <ImageCard image={image} lang={lang} />)}
+      </div>
+      <div class="archive-more">
+        <button type="button" class="button-quiet" id="archive-load-more">
+          {lang === 'en' ? 'Load more' : '再看一些'}
+        </button>
+      </div>
+    </>
   ) : (
     <p class="archive-empty">{lang === 'en' ? 'No images have been cleared yet.' : '还没有通过授权核验的图片。'}</p>
   )}
 </section>
 
-<script is:inline>
-  const buttons = document.querySelectorAll('[data-filter]');
-  const cards = document.querySelectorAll('[data-culture]');
-  buttons.forEach((button) => {
+<script type="application/json" id="archive-data" set:html={json}></script>
+<script>
+  type ArchiveImage = {
+    id: string;
+    title: string;
+    culture: string;
+    cultureLabel: string;
+    date: string;
+    alt: string;
+    href: string;
+    license: string;
+    credit: string;
+    width: number;
+    height: number;
+    webp480: string;
+    webp960: string;
+    avif480: string;
+    avif960: string;
+  };
+  const dataNode = document.getElementById('archive-data');
+  const all: ArchiveImage[] = dataNode ? JSON.parse(dataNode.textContent || '[]') : [];
+  const grid = document.getElementById('image-grid');
+  const queryInput = document.getElementById('archive-query') as HTMLInputElement | null;
+  const licenseSelect = document.getElementById('archive-license') as HTMLSelectElement | null;
+  const count = document.getElementById('archive-count');
+  const loadMore = document.getElementById('archive-load-more');
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-filter]'));
+  const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+  const pageSize = 48;
+  let culture = 'all';
+  let page = 1;
+
+  function matches(image: ArchiveImage): boolean {
+    const query = (queryInput?.value || '').trim().toLowerCase();
+    const license = licenseSelect?.value || '';
+    const haystack = `${image.title} ${image.alt} ${image.credit} ${image.cultureLabel}`.toLowerCase();
+    return (!query || haystack.includes(query))
+      && (!license || image.license === license)
+      && (culture === 'all' || image.culture === culture);
+  }
+
+  function card(image: ArchiveImage): HTMLElement {
+    const link = document.createElement('a');
+    link.className = 'image-card';
+    link.href = image.href;
+    const picture = document.createElement('picture');
+    const avif = document.createElement('source');
+    avif.type = 'image/avif';
+    avif.srcset = `${image.avif480} 480w, ${image.avif960} 960w`;
+    avif.sizes = '(max-width: 640px) 92vw, 280px';
+    const webp = document.createElement('source');
+    webp.type = 'image/webp';
+    webp.srcset = `${image.webp480} 480w, ${image.webp960} 960w`;
+    webp.sizes = '(max-width: 640px) 92vw, 280px';
+    const img = document.createElement('img');
+    img.src = image.webp960;
+    img.alt = image.alt;
+    img.width = image.width;
+    img.height = image.height;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    picture.append(avif, webp, img);
+    const body = document.createElement('div');
+    body.className = 'image-card-body';
+    const title = document.createElement('strong');
+    title.textContent = image.title;
+    const meta = document.createElement('span');
+    meta.textContent = `${image.cultureLabel} · ${image.date}`;
+    body.append(title, meta);
+    link.append(picture, body);
+    return link;
+  }
+
+  function render(reset = true) {
+    if (!grid) return;
+    const filtered = all.filter(matches);
+    if (reset) {
+      page = 1;
+      grid.replaceChildren();
+    }
+    const start = reset ? 0 : grid.children.length;
+    const next = filtered.slice(start, start + pageSize);
+    for (const image of next) grid.append(card(image));
+    if (count) {
+      count.textContent = uiLang === 'en'
+        ? `${filtered.length} ${filtered.length === 1 ? 'image' : 'images'}`
+        : `${filtered.length} 张图片`;
+    }
+    if (loadMore) loadMore.hidden = grid.children.length >= filtered.length;
+  }
+
+  for (const button of buttons) {
     button.addEventListener('click', () => {
-      const filter = button.getAttribute('data-filter');
-      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      cards.forEach((card) => {
-        card.hidden = filter !== 'all' && card.getAttribute('data-culture') !== filter;
-      });
+      culture = button.dataset.filter || 'all';
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      render();
     });
+  }
+  queryInput?.addEventListener('input', () => render());
+  licenseSelect?.addEventListener('change', () => render());
+  loadMore?.addEventListener('click', () => {
+    page += 1;
+    render(false);
   });
+  render();
 </script>
